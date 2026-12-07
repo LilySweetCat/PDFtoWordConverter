@@ -1,4 +1,4 @@
-r"""Минимальная проверка: .venv\Scripts\python test_conversion.py"""
+r"""Minimal check: .venv\Scripts\python test_conversion.py"""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,7 +12,7 @@ from converter import convert_pdf
 
 with TemporaryDirectory() as directory:
     folder = Path(directory)
-    source, result = folder / "пример.pdf", folder / "результат.docx"
+    source, result = folder / "example.pdf", folder / "result.docx"
     with pymupdf.open() as pdf:
         page = pdf.new_page()
         page.insert_text((72, 72), "Local PDF to Word conversion")
