@@ -1,4 +1,4 @@
-"""Локальная конвертация PDF в DOCX. Запуск: python converter.py."""
+"""Local converter PDF в DOCX. Run: python converter.py."""
 
 import os
 from pathlib import Path
@@ -36,12 +36,11 @@ def fit_landscape(document):
             total = sum(widths)
             if not total:
                 continue
-            # ponytail: масштабируем ширины, не шрифт; очень много столбцов потребуют ручной правки.
             ratio = available / total
             table.autofit = False
             for column in table.columns:
                 column.width = round(column.width * ratio)
-            # Прямой обход XML обрабатывает объединённые ячейки ровно один раз.
+            # A direct XML traversal processes merged cells exactly once.
             fitted = [column.width for column in table.columns]
             for row in table.rows:
                 index = row.grid_cols_before
@@ -61,22 +60,22 @@ def fit_landscape(document):
 def convert_pdf(source, destination, landscape=False):
     source, destination = Path(source), Path(destination)
     if not source.is_file() or source.suffix.lower() != ".pdf":
-        raise ValueError("Выберите существующий PDF-файл.")
+        raise ValueError("Select existing PDF file.")
     if destination.suffix.lower() != ".docx":
-        raise ValueError("Результат нужно сохранить с расширением .docx.")
+        raise ValueError("The result should be saved with the .docx extension.")
     if source.resolve() == destination.resolve():
-        raise ValueError("Исходный файл и результат должны отличаться.")
+        raise ValueError("The source file and the result must be different.")
 
-    # Сначала пишем во временный файл: ошибка не испортит прежний документ.
+    # First, we write to a temporary file: an error won’t corrupt the original document.
     fd, temporary = tempfile.mkstemp(suffix=".docx", dir=destination.parent)
     os.close(fd)
     converter = None
     try:
         converter = Converter(str(source))
         if converter.fitz_doc.needs_pass:
-            raise ValueError("PDF защищён паролем. Сначала сохраните его без пароля.")
+            raise ValueError("The PDF is password-protected. First, save it without a password.")
         if not len(converter.fitz_doc):
-            raise ValueError("В PDF нет страниц.")
+            raise ValueError("There are no pages in the PDF.")
         converter.convert(temporary, ignore_page_error=False)
         converter.close()
         converter = None
@@ -94,21 +93,21 @@ def convert_pdf(source, destination, landscape=False):
 
 def main():
     window = tk.Tk()
-    window.title("PDF → Word · локально")
+    window.title("PDF → Word")
     window.geometry("570x340")
     window.minsize(500, 340)
     frame = ttk.Frame(window, padding=24)
     frame.pack(fill="both", expand=True)
     ttk.Label(frame, text="PDF → Word", font=("Segoe UI", 20, "bold")).pack(anchor="w")
-    ttk.Label(frame, text="Файлы обрабатываются на этом компьютере, без отправки в интернет.",
+    ttk.Label(frame, text="Files are processed on this computer, without being sent over the internet.",
               wraplength=510).pack(anchor="w", pady=(10, 8))
-    ttk.Label(frame, text="Сканы останутся картинками — распознавания текста нет.\n"
-              "Сложная вёрстка может отличаться от оригинала.", wraplength=510).pack(anchor="w")
-    status = tk.StringVar(value="Выберите PDF и место для сохранения Word.")
+    ttk.Label(frame, text="The scans will remain images — there is no text recognition.\n"
+              "Complex layouts may differ from the original.", wraplength=510).pack(anchor="w")
+    status = tk.StringVar(value="Select the PDF and the location where the Word file should be saved.")
     results = queue.Queue()
     busy = False
     landscape = tk.BooleanVar(value=False)
-    option = ttk.Checkbutton(frame, text="Альбомные страницы + таблицы по ширине",
+    option = ttk.Checkbutton(frame, text="Landscape-oriented pages + tables spanning the full width",
                              variable=landscape)
     option.pack(anchor="w", pady=(12, 0))
 
@@ -121,7 +120,7 @@ def main():
 
     def choose():
         nonlocal busy
-        source = filedialog.askopenfilename(title="Выберите PDF", filetypes=[("PDF", "*.pdf")])
+        source = filedialog.askopenfilename(title="Select PDF", filetypes=[("PDF", "*.pdf")])
         if not source:
             return
         destination = filedialog.asksaveasfilename(
@@ -133,7 +132,7 @@ def main():
         busy = True
         button.config(state="disabled")
         option.config(state="disabled")
-        status.set("Конвертация… Большой документ может занять несколько минут.")
+        status.set("Converting… A large document may take a few minutes.")
         progress.start()
         threading.Thread(target=worker, args=(source, destination, landscape.get()), daemon=True).start()
 
@@ -148,20 +147,20 @@ def main():
             progress.stop()
             button.config(state="normal")
             option.config(state="normal")
-            status.set("Не удалось конвертировать." if error else "Готово! Документ сохранён.")
+            status.set("Conversion failed." if error else "Done! The document has been saved.")
             if error:
-                messagebox.showerror("Ошибка конвертации", error)
+                messagebox.showerror("Conversion error", error)
             else:
-                messagebox.showinfo("Готово", f"Документ сохранён:\n{destination}")
+                messagebox.showinfo("Ready", f"The document has been saved:\n{destination}")
         window.after(150, poll)
 
     def close():
         if busy:
-            messagebox.showinfo("Идёт конвертация", "Дождитесь завершения конвертации.")
+            messagebox.showinfo("Converting...", "Wait for the conversion to complete.")
         else:
             window.destroy()
 
-    button = ttk.Button(frame, text="Выбрать PDF и конвертировать", command=choose)
+    button = ttk.Button(frame, text="Select a PDF and convert it", command=choose)
     button.pack(anchor="w", pady=(18, 10))
     progress = ttk.Progressbar(frame, mode="indeterminate")
     progress.pack(fill="x")
